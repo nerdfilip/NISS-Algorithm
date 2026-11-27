@@ -1,0 +1,321 @@
+window.SECTIONS = function (L, st) {
+  "use strict";
+  const { h, section, card, kpi, table, badge, tabs, lineChart, heatmap, count, num, pct, spct, usd, susd, x2, tone, ok, info, mcSim, mcCanvas } = L;
+  const S = window.STATS, F = window.FACTS, M = window.META;
+  const C = { s: "#2962ff", b: "#8c8c8c", up: "#089981", dn: "#f23645", s2: "#5b8def", o: "#ff9800" };
+  const P = S.periods, pName = () => P[st.per];
+  const PIS = P[1], POOS = P[2], PREC = P[3] || P[2];        
+  const m = () => S.metrics[pName()], bm = () => S.bench_metrics ? S.bench_metrics[pName()] : null;
+  const yr = d => String(d).slice(0, 4);
+  const mY = d => { const t = new Date(d + "T00:00:00"); return isNaN(t) ? d : t.toLocaleString("en-US", { month: "short", year: "numeric" }); };
+  const capTxt = () => "Returns are measured on capital equal to the full value of the contracts traded (no leverage), so they compare fairly with buy & hold" +
+    (st.priv && st.unit ? ` ($${num(S.capital_nq)} per Nasdaq-100 futures unit, $${num(S.capital)} per ${st.unit})` : "") + ".";
+  const perTabs = () => tabs(P, st.per, k => { st.per = k; st.rerender(); }, "per");
+  const cell = (v, f) => ({ v: f(v), cls: tone(v) });
+  if (st.range == null) st.range = 3;
+  if (st.mcSrc == null) { st.mcSrc = 0; st.mcH = 2; st.mcN = 1; st.seed = 20261126; }
+  const G = {
+    "CAGR": "Compound annual growth rate: the yearly return that would turn the starting capital into the final capital.",
+    "Sharpe ratio": "Return per unit of total volatility (annualised). Above 1 is good, above 2 is excellent.",
+    "Sortino ratio": "Like Sharpe, but only downside volatility counts as risk — upside swings are not penalised.",
+    "Max drawdown": "The largest fall from a previous peak, in % of the account.",
+    "Volatility (ann.)": "How much returns swing, annualised standard deviation of daily returns.",
+    "Calmar ratio": "CAGR divided by the max drawdown: how many years of return one worst drop costs.",
+    "Positive months": "Share of calendar months that ended with a gain.",
+    "Correlation to index": "How much daily results move with the Nasdaq-100 (1 = identical, 0 = unrelated).",
+    "Cumulative return": "Total growth over the whole period, compounded.",
+    "Expected daily": "Geometric average return per day.", "Expected monthly": "Geometric average return per month.", "Expected yearly": "Geometric average return per year.",
+    "Sharpe": "Return per unit of total volatility (annualised).",
+    "Sharpe 95% interval (block bootstrap)": "Range that contains the true Sharpe with 95% confidence, estimated by resampling 10-day blocks of returns 2,000 times.",
+    "Probabilistic Sharpe (vs 0)": "Probability that the true Sharpe is above zero, given the sample length, skew and fat tails.",
+    "Sortino": "Return per unit of downside volatility.", "Sortino / √2": "Sortino scaled to be comparable with Sharpe.",
+    "Omega": "Sum of gains divided by sum of losses (daily). Above 1 = more gained than lost.",
+    "Calmar": "CAGR divided by max drawdown.", "Longest drawdown (days)": "Most trading days spent below a previous peak.",
+    "Avg. drawdown": "Average depth of all drawdowns.", "Avg. drawdown length (days)": "Average number of trading days to recover.",
+    "Recovery factor": "Cumulative return divided by the max drawdown.", "Ulcer index": "Depth and length of drawdowns combined — lower is calmer.",
+    "Daily VaR 95%": "On 95% of days the loss is smaller than this.", "Daily CVaR 95% (expected shortfall)": "Average loss on the worst 5% of days.",
+    "Skew": "Asymmetry of daily returns. Positive = occasional large gains, frequent small losses.",
+    "Kurtosis (excess)": "Fat tails: how often extreme days happen compared with a normal distribution (0).",
+    "Tail ratio": "Size of the best 5% days divided by the worst 5% days. Above 1 = upside tail is bigger.",
+    "Outlier win ratio": "99th-percentile day divided by the average winning day.", "Outlier loss ratio": "1st-percentile day divided by the average losing day.",
+    "Win days": "Share of trading days that ended positive.", "Win months": "Share of positive months.", "Win quarters": "Share of positive quarters.", "Win years": "Share of positive calendar years.",
+    "Payoff ratio (avg win / avg loss)": "Average winning day divided by the average losing day.",
+    "Profit factor": "Gross gains divided by gross losses. Above 1.5 is solid.", "Gain / pain ratio": "Sum of all returns divided by the sum of losses.",
+    "Gain / pain (monthly)": "The same on monthly returns.", "Common sense ratio": "Profit factor × tail ratio.", "CPC index": "Profit factor × win rate × payoff ratio.",
+    "Kelly criterion": "Theoretical optimal fraction of capital to risk — shown for reference, not used.",
+    "Max consecutive winning days": "Longest streak of positive days.", "Max consecutive losing days": "Longest streak of negative days.",
+    "Beta": "Sensitivity to the Nasdaq-100: 0 = no exposure, 1 = moves like the index.",
+    "Alpha (ann.)": "Return left after removing the part explained by the index.", "Correlation": "Daily correlation with the Nasdaq-100.",
+    "R²": "Share of the strategy's variance explained by the index.", "Information ratio": "Excess return over the benchmark per unit of tracking error (annualised).",
+    "t-statistic (mean daily return)": "How many standard errors the average day is above zero. Above 3 is very strong evidence.",
+    "p-value": "Probability of seeing an average this high if the true average were zero.",
+    "Time in market (days with a trade)": "Share of trading days with at least one position."
+  };
+  const lab = t => h("span", { class: "ml" }, t, info(G[t]));
+  function why() {
+    const A = S.metrics.All, IS = S.metrics[PIS], OOS = S.metrics[POOS], B = S.bench_metrics ? S.bench_metrics.All : null;
+    const pv = x => !ok(x) ? "–" : x < 0.001 ? "p < 0.001" : "p = " + num(x, 3);
+    const W = window.WHY || {};
+    const cards = [
+      card("why-c", h("div", { class: "why-k" }, "Positive expected value"),
+        h("b", { class: "why-v" }, "Profit factor " + x2(A.profit_factor)),
+        h("p", {}, `On average the strategy has earned more than it lost, after every cost: ${pct(A.win_days, 0)} of trading days positive, gains ${x2(A.payoff)}× the size of losses. ` +
+          `Statistically significant in the years used to build it (${pv(IS && IS.p_value)}) and in the years it had never seen (${pv(OOS && OOS.p_value)}).`)),
+      card("why-c", h("div", { class: "why-k" }, "An edge in the market itself"),
+        h("b", { class: "why-v" }, "Exchange data, real costs"),
+        h("p", {}, W.market || "Measured on the real futures market, with commission and slippage on every trade - not on the rules of any account type. A prop-firm account is only one way to run it; the same signals run on a regular futures account.")),
+      card("why-c", h("div", { class: "why-k" }, "Compared with buy & hold"),
+        h("b", { class: "why-v" }, B ? `${spct(A.cagr)} vs ${spct(B.cagr)} a year` : spct(A.cagr) + " a year"),
+        h("p", {}, B ? `Over ${yr(A.start)} – ${yr(A.end)}: Sharpe ${x2(A.sharpe)} vs ${x2(B.sharpe)}, worst drawdown ${pct(A.mdd)} vs ${pct(B.mdd)}, ` +
+          `correlation ${x2(A.corr)} with the Nasdaq-100 - a different source of return, not the same market exposure with leverage.` : ""))];
+    return h("div", { class: "why reveal" }, h("div", { class: "why-h" }, h("div", { class: "eyebrow" }, "Why it matters"),
+      h("p", { class: "muted small" }, W.note || "Hypothetical backtest results - see Validation and Disclosures. Live trading since November 2026; the live record is still short.")),
+      h("div", { class: "why-g" }, cards));
+  }
+  function overview() {
+    const a = m(), b = bm(), E = S.equity, A = S.metrics.All;
+    const R = [["1Y", 1], ["3Y", 3], ["5Y", 5], ["All", 99]][st.range];
+    const end = new Date(E.x[E.x.length - 1] + "T00:00:00"), from = new Date(end); from.setFullYear(end.getFullYear() - R[1]);
+    let i0 = E.x.findIndex(d => new Date(d + "T00:00:00") >= from); if (i0 < 0 || R[1] === 99) i0 = 0;
+    const reb = arr => arr ? arr.slice(i0).map(v => ok(v) ? (1 + v) / (1 + arr[i0]) - 1 : null) : null;
+    const xs = E.x.slice(i0), ss = reb(E.strat), bs = reb(E.bench);
+    return [
+      h("div", { class: "hero glass reveal" },
+        h("div", { class: "hero-l" }, h("div", { class: "eyebrow" }, M.tagline), h("h2", { class: "hero-t" }, M.name),
+          h("p", { class: "lead" }, "A systematic, fully automated intraday strategy on Nasdaq-100 futures. Long and short, flat every night."),
+          h("p", { class: "muted small" }, capTxt(), " ", `${mY(A.start)} – ${mY(A.end)}.`)),
+        h("div", { class: "hero-r" },
+          h("div", { class: "hn" }, h("small", {}, "CAGR · all years", info(G.CAGR)), h("b", { class: "blue" }, count(A.cagr, "spct"))),
+          h("div", { class: "hn" }, h("small", {}, "Sharpe ratio", info(G["Sharpe ratio"])), h("b", {}, count(A.sharpe, "n2"))),
+          h("div", { class: "hn" }, h("small", {}, "Max drawdown", info(G["Max drawdown"])), h("b", { class: "red" }, count(A.mdd, "pct"))))),
+      why(),
+      section("overview", ["Performance", "At a glance"], null,
+        perTabs(),
+        h("div", { class: "kpis" },
+          kpi("CAGR", count(a.cagr, "spct"), b ? "benchmark " + spct(b.cagr) : "", "accent", G.CAGR),
+          kpi("Sharpe ratio", count(a.sharpe, "n2"), b ? "benchmark " + x2(b.sharpe) : "", "", G["Sharpe ratio"]),
+          kpi("Sortino ratio", count(a.sortino, "n2"), b ? "benchmark " + x2(b.sortino) : "", "", G["Sortino ratio"]),
+          kpi("Max drawdown", count(a.mdd, "pct"), b ? "benchmark " + pct(b.mdd) : "", "down", G["Max drawdown"]),
+          kpi("Volatility", count(a.vol, "pct"), b ? "benchmark " + pct(b.vol) : "", "", G["Volatility (ann.)"]),
+          kpi("Calmar ratio", count(a.calmar, "n2"), "CAGR / max drawdown", "", G["Calmar ratio"]),
+          kpi("Positive months", count(a.win_months, "pct"), "positive years " + pct(a.win_years, 0), "", G["Positive months"]),
+          kpi("Correlation to index", ok(a.corr) ? count(a.corr, "n2") : "–", ok(a.beta) ? "beta " + x2(a.beta) : "", "", G["Correlation to index"])),
+        card("", h("div", { class: "card-h" }, h("h3", {}, "Growth of capital"),
+          tabs(["1Y", "3Y", "5Y", "All"], st.range, k => { st.range = k; st.rerender(); }, "mini")),
+          lineChart({ labels: xs, xFmt: (d, f) => f ? d : (R[1] <= 1 ? mY(d) : yr(d)), yFmt: v => pct(v, 0), tipFmt: v => spct(v, 1), height: 300,
+            series: [{ name: "Strategy", color: C.s, values: ss }, ...(bs ? [{ name: "Nasdaq-100 futures", color: C.b, values: bs, area: false, width: 1.3 }] : [])] }),
+          h("p", { class: "cap" }, R[1] === 99 ? "Compounded, full history." : `Last ${R[0]}, rebased to 0% at the start of the window.`)),
+        h("div", { class: "grid2" },
+          card("", h("h3", {}, "Key facts"), h("dl", { class: "facts" }, F.keyFacts.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]),
+            h("dt", {}, "Capital basis"), h("dd", {}, capTxt()))),
+          card("", h("h3", {}, "Trailing returns"), table(["Period", "Strategy", S.bench_trailing ? "Benchmark" : null].filter(Boolean),
+            Object.keys(S.trailing).map(k => [k, cell(S.trailing[k], spct), ...(S.bench_trailing ? [cell(S.bench_trailing[k], spct)] : [])]), { cls: "flat" }))))];
+  }
+  function statistics() {
+    const cols = P.map(p => S.metrics[p]), bcol = S.bench_metrics ? S.bench_metrics.All : null;
+    const head = ["Metric", ...P.map(p => p === "All" ? "Strategy · all" : p), ...(bcol ? ["Benchmark · all"] : [])];
+    const R = (label, key, f, color) => [lab(label), ...cols.map(c => color ? cell(c[key], f) : f(c[key])), ...(bcol ? [color ? cell(bcol[key], f) : f(bcol[key])] : [])];
+    const rows = [
+      { group: "Period" },
+      ["Start – end", ...cols.map(c => mY(c.start) + " – " + mY(c.end)), ...(bcol ? [mY(bcol.start) + " – " + mY(bcol.end)] : [])],
+      R("Time in market (days with a trade)", "time_in_market", v => pct(v, 0)),
+      { group: "Returns" },
+      R("Cumulative return", "cum", v => spct(v, 0), 1), R("CAGR", "cagr", spct, 1),
+      R("Expected daily", "exp_daily", v => spct(v, 3), 1), R("Expected monthly", "exp_monthly", v => spct(v, 2), 1), R("Expected yearly", "exp_yearly", spct, 1),
+      R("Best day", "best_day", v => spct(v, 2), 1), R("Worst day", "worst_day", v => spct(v, 2), 1), R("Best month", "best_month", spct, 1), R("Worst month", "worst_month", spct, 1),
+      R("Best year", "best_year", spct, 1), R("Worst year", "worst_year", spct, 1), R("Avg. up month", "avg_up_month", spct, 1), R("Avg. down month", "avg_down_month", spct, 1),
+      { group: "Risk-adjusted" },
+      R("Sharpe", "sharpe", x2), [lab("Sharpe 95% interval (block bootstrap)"), ...cols.map(c => `${x2(c.sharpe_ci_lo)} – ${x2(c.sharpe_ci_hi)}`), ...(bcol ? ["–"] : [])],
+      R("Probabilistic Sharpe (vs 0)", "psr", v => pct(v, 1)), R("Sortino", "sortino", x2), R("Sortino / √2", "sortino_sqrt2", x2),
+      R("Omega", "omega", x2), R("Calmar", "calmar", x2), R("Volatility (ann.)", "vol", v => pct(v, 1)),
+      { group: "Drawdowns" },
+      R("Max drawdown", "mdd", v => pct(v, 1), 1), R("Longest drawdown (days)", "longest_dd_days", num), R("Avg. drawdown", "avg_dd", v => pct(v, 2), 1),
+      R("Avg. drawdown length (days)", "avg_dd_days", v => num(v)), R("Recovery factor", "recovery", x2), R("Ulcer index", "ulcer", v => x2(v, 3)),
+      { group: "Distribution & tail risk" },
+      R("Daily VaR 95%", "var95", v => spct(v, 2), 1), R("Daily CVaR 95% (expected shortfall)", "cvar95", v => spct(v, 2), 1),
+      R("Skew", "skew", x2), R("Kurtosis (excess)", "kurt", x2), R("Tail ratio", "tail_ratio", x2), R("Outlier win ratio", "outlier_win", x2), R("Outlier loss ratio", "outlier_loss", x2),
+      { group: "Win / loss" },
+      R("Win days", "win_days", v => pct(v, 1)), R("Win months", "win_months", v => pct(v, 1)), R("Win quarters", "win_quarters", v => pct(v, 1)), R("Win years", "win_years", v => pct(v, 0)),
+      R("Payoff ratio (avg win / avg loss)", "payoff", x2), R("Profit factor", "profit_factor", x2), R("Gain / pain ratio", "gain_pain", x2), R("Gain / pain (monthly)", "gain_pain_1m", x2),
+      R("Common sense ratio", "common_sense", x2), R("CPC index", "cpc", x2), R("Kelly criterion", "kelly", v => pct(v, 1)),
+      R("Max consecutive winning days", "max_cons_wins", num), R("Max consecutive losing days", "max_cons_losses", num),
+      ...(S.has_bench ? [{ group: "Versus the benchmark" },
+        [lab("Beta"), ...cols.map(c => x2(c.beta)), "1.00"], [lab("Alpha (ann.)"), ...cols.map(c => cell(c.alpha, spct)), "–"],
+        [lab("Correlation"), ...cols.map(c => x2(c.corr)), "1.00"], [lab("R²"), ...cols.map(c => x2(c.r2)), "1.00"], [lab("Information ratio"), ...cols.map(c => x2(c.info_ratio)), "–"]] : []),
+      { group: "Statistical significance" },
+      R("t-statistic (mean daily return)", "t_stat", x2), R("p-value", "p_value", v => ok(v) ? (v < 0.001 ? "< 0.001" : num(v, 3)) : "–"),
+      ...(st.priv ? [{ group: `Dollars (${st.unit}, not compounded)` }, R("Profit a year", "usd_year", susd, 1), R("Total profit", "usd_total", susd, 1),
+        R("Max drawdown $", "usd_mdd", usd, 1), R("Best day $", "usd_best_day", susd, 1), R("Worst day $", "usd_worst_day", susd, 1)] : [])];
+    return [section("statistics", ["Tearsheet", "Full statistics"], "Every standard performance statistic, by period, next to the Nasdaq-100 futures benchmark. Hover the i for a plain-English explanation. " + capTxt(),
+      table(head, rows, { cls: "metrics" }))];
+  }
+  function returns() {
+    const Y = S.yearly, yt = Object.keys(S.monthly).map(k => Y.strat[Y.x.findIndex(x => x.startsWith(k))]);
+    const dd = S.dist_daily, ctr = e => e.slice(0, -1).map((v, i) => (v + e[i + 1]) / 2);
+    return [section("returns", ["Returns", "Month by month, year by year"], "Monthly and yearly returns, and how daily results are distributed.",
+      card("", h("h3", {}, "Monthly returns"), heatmap(S.monthly, yt)),
+      card("", h("h3", {}, "Yearly returns"), lineChart({ labels: Y.x, yFmt: v => pct(v, 0), tipFmt: v => spct(v, 1), height: 260,
+        series: [{ name: "Strategy", color: C.s, values: Y.strat }, ...(Y.bench ? [{ name: "Nasdaq-100 futures", color: C.b, values: Y.bench, area: false }] : [])] }),
+        table(["Year", "Strategy", ...(Y.bench ? ["Benchmark", "Difference"] : []), ...(st.priv ? [`$ (${st.unit})`] : [])],
+          Y.x.map((x, k) => [x, cell(Y.strat[k], spct), ...(Y.bench ? [cell(Y.bench[k], spct), cell(Y.strat[k] - Y.bench[k], spct)] : []), ...(st.priv ? [cell(Y.usd[k], susd)] : [])]), { cls: "flat" })),
+      h("div", { class: "grid2" },
+        card("", h("h3", {}, "Daily returns — distribution"), lineChart({ labels: ctr(dd.edges), xFmt: v => spct(v, 1), yFmt: v => num(v, 0) + "%", tipFmt: v => num(v, 1) + "% of days", height: 220, ticksX: 5,
+          series: [{ name: "Strategy", color: C.s, values: dd.pct }, ...(S.dist_daily_bench ? [{ name: "Benchmark", color: C.b, values: S.dist_daily_bench.pct, area: false }] : [])] }),
+          h("p", { class: "cap" }, "Trading days only. Positive skew: many small losses, fewer but larger gains.")),
+        card("", h("h3", {}, "Monthly returns — distribution"), lineChart({ labels: ctr(S.dist_monthly.edges), xFmt: v => spct(v, 0), yFmt: v => num(v, 0) + "%", tipFmt: v => num(v, 1) + "% of months", height: 220, ticksX: 5,
+          series: [{ name: "Strategy", color: C.s, values: S.dist_monthly.pct }] }))),
+      h("div", { class: "grid2" },
+        card("", h("h3", {}, "By weekday (annualised mean)"), lineChart({ labels: ["Mon", "Tue", "Wed", "Thu", "Fri"], yFmt: v => pct(v, 0), tipFmt: v => spct(v, 1), height: 200, series: [{ name: "Strategy", color: C.s, values: S.weekday }] })),
+        card("", h("h3", {}, "By calendar month (mean)"), lineChart({ labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], yFmt: v => pct(v, 1), tipFmt: v => spct(v, 2), height: 200, series: [{ name: "Strategy", color: C.s, values: S.month_of_year }] }))))];
+  }
+  function drawdowns() {
+    const U = S.underwater, a = m();
+    return [section("drawdowns", ["Risk", "Drawdowns"], "Peak-to-trough declines of the compounded account.",
+      perTabs(),
+      h("div", { class: "kpis" },
+        kpi("Max drawdown", count(a.mdd, "pct"), pName(), "down", G["Max drawdown"]), kpi("Longest drawdown", h("span", {}, count(a.longest_dd_days, "n0"), h("small", {}, " days")), "trading days to a new high", "", G["Longest drawdown (days)"]),
+        kpi("Average drawdown", count(a.avg_dd, "pct"), num(a.avg_dd_days) + " days on average", "", G["Avg. drawdown"]), kpi("Recovery factor", count(a.recovery, "n2"), "cumulative return / max drawdown", "", G["Recovery factor"])),
+      card("", h("h3", {}, "Underwater chart"), lineChart({ labels: U.x, xFmt: (d, f) => f ? "week of " + d : yr(d), yFmt: v => pct(v, 0), tipFmt: v => pct(v, 1), height: 240,
+        series: [{ name: "Strategy", color: C.dn, values: U.strat, fill: .22 }, ...(U.bench ? [{ name: "Nasdaq-100 futures", color: C.b, values: U.bench, area: false, width: 1.2 }] : [])] })),
+      card("", h("h3", {}, "Ten worst drawdowns"), table(["#", "Start", "Valley", "Recovered", "Trading days", "Depth"],
+        S.dd_worst.map((d, k) => [String(k + 1), d.start, d.valley, d.end, num(d.days), { v: pct(d.depth, 2), cls: "down" }]), { cls: "flat" })))];
+  }
+  function rolling() {
+    const R = S.rolling, xf = (d, f) => f ? "week of " + d : yr(d);
+    return [section("rolling", ["Stability", "Rolling statistics"], "How stable the risk and return profile has been through time.",
+      card("", h("h3", {}, "Rolling Sharpe ratio (6 months)"), lineChart({ labels: R.x, xFmt: xf, yFmt: v => x2(v, 1), height: 230, series: [{ name: "Strategy", color: C.s, values: R.sharpe }] })),
+      card("", h("h3", {}, "Rolling volatility (3 months, annualised)"), lineChart({ labels: R.x, xFmt: xf, yFmt: v => pct(v, 0), height: 230,
+        series: [{ name: "Strategy", color: C.s, values: R.vol }, ...(R.bench_vol ? [{ name: "Nasdaq-100 futures", color: C.b, values: R.bench_vol, area: false }] : [])] })),
+      R.beta ? card("", h("h3", {}, "Rolling beta to the Nasdaq-100 (6 months)"), lineChart({ labels: R.x, xFmt: xf, yFmt: v => x2(v, 2), height: 210, series: [{ name: "Beta", color: C.o, values: R.beta, area: false }] }),
+        h("p", { class: "cap" }, "Close to zero through every market phase: returns do not come from market direction.")) : null)];
+  }
+  let mcCache = { key: "", res: null };
+  function montecarlo() {
+    const srcK = Object.keys(S.daily_r || {}), src = srcK[st.mcSrc] || srcK[0];
+    if (!src) return [section("montecarlo", "Monte Carlo", "Daily returns not found — rebuild the report with the latest report_build.py.")];
+    const wk = S.mc_unit === "week", unit = wk ? "weeks" : "trading days";
+    const days = (wk ? [13, 26, 52] : [63, 126, 252])[st.mcH], paths = [1000, 10000][st.mcN], key = [src, days, paths, st.seed].join("|");
+    if (mcCache.key !== key) mcCache = { key, res: Object.assign(mcSim(S.daily_r[src], paths, days, wk ? 1 : 5, st.seed), { unit: wk ? "week" : "day" }) };
+    const R = mcCache.res, hz = ["3 months", "6 months", "12 months"][st.mcH];
+    const hist = (arr, bins) => { const s = Float32Array.from(arr).sort(), lo = s[Math.floor(s.length * .002)], hi = s[Math.floor(s.length * .998)], w = (hi - lo) / bins, c = new Array(bins).fill(0);
+      for (const v of arr) { const k = Math.min(bins - 1, Math.max(0, Math.floor((v - lo) / w))); c[k]++; } return { x: c.map((_, i) => lo + (i + .5) * w), y: c.map(v => 100 * v / arr.length) }; };
+    const th = hist(R.term, 40), mh = hist(R.mdd, 40);
+    return [section("montecarlo", ["Simulation", "Monte Carlo — " + num(paths) + " paths"],
+      `Every line is one possible future: ${num(paths)} paths of ${days} ${unit}, built by resampling ${wk ? "the strategy's real weekly returns" : "5-day blocks of the strategy's real daily returns"}. Blue paths end in profit, red paths in a loss. White = median, dashed = 5th and 95th percentiles.`,
+      h("div", { class: "controls" },
+        h("div", { class: "ctl" }, h("small", {}, "History resampled"), tabs(srcK.map(k => k === "All" ? "All " + yr(S.metrics.All.start) + "–" + yr(S.metrics.All.end) : "Out-of-sample " + k), st.mcSrc, k => { st.mcSrc = k; st.rerender(); })),
+        h("div", { class: "ctl" }, h("small", {}, "Horizon"), tabs(["3 months", "6 months", "12 months"], st.mcH, k => { st.mcH = k; st.rerender(); })),
+        h("div", { class: "ctl" }, h("small", {}, "Paths"), tabs(["1,000", "10,000"], st.mcN, k => { st.mcN = k; st.rerender(); })),
+        h("button", { class: "btn primary", type: "button", onclick: () => { st.seed = (st.seed * 48271 + 11) % 2147483647; st.rerender(); } }, "↻ Run again")),
+      h("div", { class: "kpis" },
+        kpi(`Median ${hz} return`, count(R.p50, "spct"), `5% worst ${spct(R.p5)} · 5% best ${spct(R.p95)}`, "accent", "Half of the simulated paths end above this, half below."),
+        kpi("Probability of a loss", count(R.lose, "pct"), `share of paths below zero after ${hz}`, R.lose > .1 ? "down" : "", "Share of all simulated paths that end with a loss."),
+        kpi("Median max drawdown", count(R.mdd50, "pct"), `worst 5% ${pct(R.mdd5)} · worst 1% ${pct(R.mdd1)}`, "down", "Typical deepest drop along a path, and the bad cases."),
+        kpi("Drawdown deeper than 15%", count(R.d15, "pct"), `10%: ${pct(R.d10)} · 20%: ${pct(R.d20)}`, "", "Probability that a path falls more than 15% (10%, 20%) from a peak at some point.")),
+      card("mc-card", mcCanvas(R, 400)),
+      h("div", { class: "grid2" },
+        card("", h("h3", {}, `${hz} return — all paths`), lineChart({ labels: th.x, xFmt: v => spct(v, 0), yFmt: v => num(v, 0) + "%", tipFmt: v => num(v, 2) + "% of paths", ticksX: 5, height: 210, series: [{ name: "paths", color: C.s, values: th.y }] })),
+        card("", h("h3", {}, "Max drawdown — all paths"), lineChart({ labels: mh.x, xFmt: v => pct(v, 0), yFmt: v => num(v, 0) + "%", tipFmt: v => num(v, 2) + "% of paths", ticksX: 5, height: 210, series: [{ name: "paths", color: C.dn, values: mh.y }] }))),
+      S.mc ? table(["Horizon (reference run, 10,000 paths, out-of-sample)", "Bad case (5th pct)", "Median", "Good case (95th pct)", "Probability of a loss"],
+        Object.keys(S.mc[POOS].horizons).map(k => { const x = S.mc[POOS].horizons[k]; return [k, cell(x.p5, spct), cell(x.p50, spct), cell(x.p95, spct), pct(x.lose, 1)]; })) : null)];
+  }
+  function prop() {
+    const X = F.prop, FN = window.FUNNEL, PL = FN && FN.plans;
+    if (!PL || !PL.length) return [section("prop", ["Prop firm", "On a $50K funded-trader account"], "Prop results are not available in this build.")];
+    if (st.pp == null) st.pp = Math.max(0, PL.findIndex(p => p.first));
+    if (st.ppr == null) st.ppr = 2;
+    const tabsP = S.periods;                                   
+    const row = (p, k) => p.rows[k === 0 ? p.rows.length - 1 : k - 1];
+    const k = st.ppr, P = PL[st.pp], R = row(P, k);
+    const COLS = ["#2962ff", "#ff9800", "#089981", "#a78bfa"];
+    const val = (fn) => R ? fn(R) : null;
+    const planTabs = tabs(PL.map(p => p.name), st.pp, j => { st.pp = j; st.rerender(); });
+    const perTabsP = tabs(tabsP, k, j => { st.ppr = j; st.rerender(); });
+    const kp = R ? h("div", { class: "kpis" },
+      kpi("Typical 12 months", count(val(r => r.year.net_med), "susd"), "median, after every fee", "accent", "Half of all 12-month runs made more than this, half less."),
+      kpi("Bad 12 months", count(val(r => r.year.net_bad), "susd"), "worst 10% of all runs", val(r => r.year.net_bad) >= 0 ? "up" : "down", "Only 1 in 10 runs did worse than this."),
+      kpi("Good 12 months", count(val(r => r.year.net_good), "susd"), "best 10% of all runs", "up", "1 in 10 runs did better than this."),
+      kpi("Years in profit", h("span", {}, count(val(r => r.year.pos), "n0"), "%"), "share of 12-month runs above zero", "", "Share of all 12-month windows that ended with more money than was put in."),
+      kpi("Capital needed", count(val(r => r.year.oop_p90), "usd"), `typical ${usd(val(r => r.year.oop_med))} · 9 years in 10`, "", "Most money paid in fees before payouts covered them: typical run, and 9 runs out of 10."),
+      kpi("First payout", h("span", {}, count(val(r => r.year.first), "n0"), h("small", {}, " days")), "from the first evaluation bought", "", "Trading days from buying the first evaluation to the first payout."),
+      kpi("Fees a year", count(val(r => r.year.fees), "usd"), `${num(val(r => r.year.evals), 1)} evaluations bought`, "", "Evaluation fees paid in a 12-month run (average); most are paid out of payouts."),
+      kpi("Payouts a year", count(val(r => r.year.got), "usd"), `${num(val(r => r.year.payouts), 1)} payouts, after the split`, "", "Money received from payouts in a 12-month run (average)."))
+      : card("note", h("p", {}, "No 12-month run starts in this period yet."));
+    const fv = R ? h("div", { class: "sub-sec" }, h("h3", { class: "sub-h" }, "What happens to the evaluations"),
+      h("p", { class: "cap" }, "Every evaluation started on every trading day of the period and followed to the end of its funded account."),
+      L.funnelView(R.funnel, R.year, { live: FN.live, color: COLS[st.pp % COLS.length] })) : null;
+    const series = PL.flatMap((p, j) => [
+      { name: p.name + " — typical", color: COLS[j % COLS.length], values: tabsP.map((_, q) => { const r = row(p, q); return r ? r.year.net_med : null; }) },
+      { name: p.name + " — bad (10%)", color: COLS[j % COLS.length], dash: "6 5", area: false, values: tabsP.map((_, q) => { const r = row(p, q); return r ? r.year.net_bad : null; }) }]);
+    const cmp = card("", h("h3", {}, "The plans compared, every period"), lineChart({ labels: tabsP, yFmt: v => usd(v), tipFmt: v => susd(v), height: 260, series }),
+      h("p", { class: "cap" }, "Net result of a 12-month run, after every fee: solid = typical (median), dashed = bad case (worst 10%). Click a legend item to hide it."),
+      table(["Plan", ...tabsP], PL.map((p, j) => ({ cls: j === st.pp ? "hl" : "", cells: [p.name, ...tabsP.map((_, q) => { const r = row(p, q); return r ? susd(r.year.net_med) : "–"; })] })), { cls: "flat" }));
+    const ri = k - 1;                                          
+    const rnd = X && X.random && ri >= 0 && ri < 3 ? card("", h("h3", {}, "Versus random-direction traders — same account rules"), table(["Metric", "Algorithm", "Random (median)"],
+      X.random.rows.map(r => [r[0], { v: r[ri + 1][0], cls: "up" }, r[ri + 1][1]]), { cls: "flat" }),
+      h("p", { class: "cap" }, `1,000 simulated traders with the same timing, size and costs but a coin-flip direction. The algorithm beats ${X.random.beats[ri]} of them. Compared at one standard size, so the pass rate here differs from the plans above.`)) : null;
+    return [section("prop", ["Prop firm", "On a $50K funded-trader account"],
+      "What the algorithm's real daily results would have produced on a futures prop-firm account — evaluation, funded account and payouts — started on every trading day of the history and run for 12 months, with the firm's exact rules and fees. One account at a time. Dollar figures, after all fees and the 90% profit split.",
+      h("div", { class: "controls" }, h("div", { class: "ctl" }, h("small", {}, "Plan"), planTabs), h("div", { class: "ctl" }, h("small", {}, "Period"), perTabsP)),
+      h("p", { class: "cap" }, P.name + " — " + P.sub + "."),
+      kp, fv, cmp, rnd,
+      X ? card("", h("h3", {}, "Account rules used"), h("dl", { class: "facts" }, X.account.flatMap(([a, v]) => [h("dt", {}, a), h("dd", {}, v)]))) : null)];
+  }
+  const TOK = {
+    IS_SHARPE: x2(S.metrics[PIS].sharpe), OOS_SHARPE: x2(S.metrics[POOS].sharpe),
+    IS_P: S.metrics[PIS].p_value < 0.001 ? "p < 0.001" : "p = " + num(S.metrics[PIS].p_value, 3),
+    OOS_P: S.metrics[POOS].p_value < 0.001 ? "p < 0.001" : "p = " + num(S.metrics[POOS].p_value, 3),
+    HOLD_RET: S.holdout ? spct(S.holdout.ret) : "–", HOLD_SHARPE: S.holdout ? x2(S.holdout.sharpe) : "–", HOLD_PCTL: S.holdout ? num(S.holdout.pctl) + "%" : "–",
+    HOLD_RANGE: S.holdout ? mY(S.holdout.start) + " – " + mY(S.holdout.end) : "Feb – Jun 2026",
+    CI_LO: x2(S.metrics[POOS].sharpe_ci_lo), CI_HI: x2(S.metrics[POOS].sharpe_ci_hi),
+    CORR: x2(S.metrics.All.corr), BETA: x2(S.metrics.All.beta),
+    C2: S.cost_stress[1] ? x2(S.cost_stress[1].sharpe) : "–", C3: S.cost_stress[2] ? x2(S.cost_stress[2].sharpe) : "–" };
+  const fill = t => t.replace(/\{(\w+)\}/g, (_, k) => k in TOK ? TOK[k] : "{" + k + "}");
+  function validation(extra) {
+    const mk = v => v === "pass" ? badge("ok", "passed") : v === "fail" ? badge("no", "failed") : badge("mid", "info");
+    const passed = F.tests.flatMap(g => g.items).filter(t => t[2] === "pass").length;
+    const IS = S.metrics[PIS], OOS = S.metrics[POOS], PP = [PIS, POOS, PREC];
+    return [section("validation", ["Validation", "Every test it went through"], "Each check tries to break the result in a different way. Decision rules were written before each test was run.",
+      h("div", { class: "kpis" }, kpi("Checks passed", h("span", {}, count(passed, "n0"), h("small", {}, " / " + passed)), "no check failed", "accent"),
+        kpi("Out-of-sample Sharpe", count(OOS.sharpe, "n2"), "in-sample " + x2(IS.sharpe), "", G.Sharpe), kpi("Probabilistic Sharpe", count(OOS.psr, "pct"), "out-of-sample, vs a Sharpe of 0", "", G["Probabilistic Sharpe (vs 0)"]),
+        kpi("Sharpe 95% interval", h("span", {}, x2(OOS.sharpe_ci_lo), "–", x2(OOS.sharpe_ci_hi)), "out-of-sample, block bootstrap", "", G["Sharpe 95% interval (block bootstrap)"])),
+      ...F.tests.map(g => card("", h("h3", {}, g.g), h("div", { class: "checks" }, g.items.map(t => h("div", { class: "chk" }, h("div", {}, h("b", {}, t[0]), h("p", {}, fill(t[1]))), mk(t[2])))))),
+      card("", h("h3", {}, "In-sample vs out-of-sample"), table(["", PIS + " (in-sample)", POOS + " (out-of-sample)", PREC], [
+        ["CAGR", ...PP.map(p => cell(S.metrics[p].cagr, spct))], ["Sharpe", ...PP.map(p => x2(S.metrics[p].sharpe))], ["Sortino", ...PP.map(p => x2(S.metrics[p].sortino))],
+        ["Max drawdown", ...PP.map(p => ({ v: pct(S.metrics[p].mdd), cls: "down" }))], ["Positive months", ...PP.map(p => pct(S.metrics[p].win_months, 0))], ["t-statistic", ...PP.map(p => x2(S.metrics[p].t_stat))]], { cls: "flat" })),
+      card("", h("h3", {}, "Transaction-cost stress (full history)"), table(["Costs", "CAGR", "Sharpe", "Max drawdown"],
+        S.cost_stress.map(c => [c.mult === 1 ? "as tested (1×)" : c.mult + "× costs", cell(c.cagr, spct), x2(c.sharpe), { v: pct(c.mdd), cls: "down" }]), { cls: "flat" }),
+        h("p", { class: "cap" }, "Extra cost per trade applied on every trading day at the average trade frequency (approximation).")),
+      extra || null,
+      card("", h("h3", {}, "Research process"), h("dl", { class: "facts" }, F.process.flatMap(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]))))];
+  }
+  function story() {
+    const A = window.ABOUT;
+    if (!A) return [section("story", "The story", "Not available in this build.")];
+    const glossary = (rows) => h("div", { class: "grid2 gl" }, rows.map(([t, d]) => card("gl-c", h("h3", {}, t), h("p", {}, d))));
+    return [section("story", ["The story", "What NISS is, and how it was built"], null,
+      card("story-hero", h("p", { class: "story-intro" }, A.intro)),
+      h("div", { class: "kpis story-n" }, A.numbers.map(([v, t]) => kpi("", v, t, "accent"))),
+      h("div", { class: "sub-sec" }, h("h3", { class: "sub-h" }, "From idea to live trading"),
+        h("ol", { class: "timeline" }, A.journey.map(([t, d]) => h("li", { class: "reveal" }, h("div", { class: "glass tl" }, h("b", {}, t), h("p", {}, d)))))),
+      st.level === "expert"
+        ? h("div", { class: "sub-sec" }, h("h3", { class: "sub-h" }, "For professionals: methodology"), glossary(A.experts),
+            h("p", { class: "cap" }, "Switch to Simple at the top right for plain-language explanations of every page."))
+        : h("div", { class: "sub-sec" }, h("h3", { class: "sub-h" }, "New to investing? The words used in this report"), glossary(A.beginners),
+            h("p", { class: "cap" }, "Switch to Expert at the top right for the methodology notes.")))];
+  }
+  function disclosures() {
+    return [section("disclosures", ["Legal", "Important information"], null,
+      h("div", { class: "grid2" }, F.disclosures.map(([t, d]) => card("", h("h3", {}, t), h("p", {}, d)))),
+      card("note", h("p", {}, M.disclaimer), h("p", { class: "muted" }, `Statistics generated ${S.generated}.`)))];
+  }
+  function tabsFor(priv, X) {
+    st.priv = priv;
+    const t = [["overview", "Overview", overview], ["story", "The story", story], ["statistics", "Statistics", statistics], ["returns", "Returns", returns], ["drawdowns", "Drawdowns", drawdowns],
+      ["rolling", "Rolling", rolling], ["montecarlo", "Monte Carlo", montecarlo], ["prop", "Prop firm", prop], ["validation", "Validation", () => validation(X ? X.validationExtra() : null)]];
+    if (X) t.push(...X.tabs);
+    t.push(["disclosures", "Disclosures", disclosures]);
+    return t;
+  }
+  return { tabsFor };
+};
