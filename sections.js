@@ -102,7 +102,7 @@ window.SECTIONS = function (L, st) {
           kpi("Correlation to index", ok(a.corr) ? count(a.corr, "n2") : "–", ok(a.beta) ? "beta " + x2(a.beta) : "", "", G["Correlation to index"])),
         card("", h("div", { class: "card-h" }, h("h3", {}, "Growth of capital"),
           tabs(["1Y", "3Y", "5Y", "All"], st.range, k => { st.range = k; st.rerender(); }, "mini")),
-          lineChart({ labels: xs, xFmt: (d, f) => f ? d : (R[1] <= 1 ? mY(d) : yr(d)), yFmt: v => pct(v, 0), tipFmt: v => spct(v, 1), height: 300,
+          lineChart({ labels: xs, xFmt: (d, f) => f ? d : (R[1] <= 5 ? mY(d) : yr(d)), yFmt: v => pct(v, 0), tipFmt: v => spct(v, 1), height: 300,
             series: [{ name: "Strategy", color: C.s, values: ss }, ...(bs ? [{ name: "Nasdaq-100 futures", color: C.b, values: bs, area: false, width: 1.3 }] : [])] }),
           h("p", { class: "cap" }, R[1] === 99 ? "Compounded, full history." : `Last ${R[0]}, rebased to 0% at the start of the window.`)),
         h("div", { class: "grid2" },

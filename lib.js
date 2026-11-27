@@ -47,14 +47,16 @@ window.LIB = (function () {
     if (lo === hi) { lo -= 1; hi += 1; }
     const raw = (hi - lo) / 5, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
     const st = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
-    lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+    const tiny = lo < 0 && -lo < 0.12 * st;                  
+    lo = tiny ? Math.min(lo * 1.4, -0.04 * st) : Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+    const t0 = tiny ? 0 : lo;
     const x = i => L + (n === 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1));
     const y = v => T + (hi - v) * (H - T - B) / (hi - lo);
     const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "chart" + (dense ? " dense" : ""));
     const add = (tag, a, text, parent = svg) => { const e = document.createElementNS(ns, tag); for (const k in a) if (a[k] !== "" && a[k] != null) e.setAttribute(k, a[k]); if (text != null) e.textContent = text; parent.append(e); return e; };
     const defs = add("defs", {});
-    for (let v = lo; v <= hi + st / 2; v += st) {
+    for (let v = t0; v <= hi + st / 2; v += st) {
       add("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), class: "grid" });
       add("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end", class: "tick" }, yFmt(v));
     }
@@ -74,8 +76,9 @@ window.LIB = (function () {
         add("stop", { offset: "100%", "stop-color": s.color, "stop-opacity": 0 }, null, lg);
         add("path", { d: d + `L${last},${base}L${first},${base}Z`, fill: `url(#${gid})`, class: "area" }, null, g);
       }
-      add("path", { d, fill: "none", stroke: s.color, "stroke-width": s.width || (dense ? 1.6 : 2.2), "stroke-dasharray": s.dash || "", pathLength: s.dash ? "" : 1,
+      const pe = add("path", { d, fill: "none", stroke: s.color, "stroke-width": s.width || (dense ? 1.6 : 2.2), "stroke-dasharray": s.dash || "", pathLength: s.dash ? "" : 1,
         "stroke-linejoin": "round", "stroke-linecap": "round", class: s.dash ? "ln dashed" : "ln" }, null, g);
+      if (!s.dash) pe.addEventListener("animationend", () => { pe.style.strokeDasharray = "none"; pe.style.strokeDashoffset = "0"; });
       if (!dense) s.values.forEach((v, i) => ok(v) && add("circle", { cx: x(i), cy: y(v), r: 3.4, fill: s.color, class: "dot", style: `--d:${i * 40}ms` }, null, g));
       return g;
     });

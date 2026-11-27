@@ -2,7 +2,7 @@
 
 **Nasdaq Intraday Systematic Strategy** — a fully automated intraday trading strategy on Nasdaq-100 futures.
 
-### Live report: **[nerdfilip.github.io/NISS](https://nerdfilip.github.io/NISS-Algorithm/)**
+### 👉 Live report: **[nerdfilip.github.io/NISS](https://nerdfilip.github.io/NISS/)**
 
 ---
 
