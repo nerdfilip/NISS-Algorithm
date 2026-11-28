@@ -35,11 +35,14 @@ window.LIB = (function () {
     const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = f(to * e); if (k < 1) requestAnimationFrame(step); else el.textContent = f(to); };
     requestAnimationFrame(step);
   }
+  const isNarrow = () => !!(window.matchMedia && matchMedia("(max-width: 640px)").matches);
   function lineChart({ labels, series, yFmt = num, xFmt = v => v, height = 280, zero = true, area = true, tipFmt, ticksX = 7, logo }) {
-    const n = labels.length, dense = n > 24;
-    const W = 820, L = 64, R = 16, T = 14;
+    const n = labels.length, dense = n > 24, nar = isNarrow();
+    const W = nar ? 430 : 820, L = nar ? 46 : 64, R = nar ? 10 : 16, T = 14;
+    if (nar) { height = Math.round(height * .85); ticksX = Math.min(ticksX, 4); }
+    const stepL = nar && !dense && n > 7 ? Math.ceil(n / 6) : 1, showL = i => stepL === 1 || i % stepL === 0;
     const maxLen = dense ? 6 : Math.max(...labels.map(l => String(xFmt(l)).length));
-    const rot = !dense && n * maxLen > 70;
+    const rot = !dense && Math.ceil(n / stepL) * maxLen > (nar ? 34 : 70);
     const B = rot ? 26 + Math.min(90, 5.4 * maxLen) : 30, H = height + (rot ? B - 30 : 0);
     const all = series.flatMap(s => s.values).filter(ok);
     let lo = Math.min(...all, zero ? 0 : Infinity), hi = Math.max(...all, zero ? 0 : -Infinity);
@@ -53,7 +56,7 @@ window.LIB = (function () {
     const x = i => L + (n === 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1));
     const y = v => T + (hi - v) * (H - T - B) / (hi - lo);
     const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "chart" + (dense ? " dense" : ""));
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("class", "chart" + (dense ? " dense" : "") + (nar ? " narrow" : ""));
     const add = (tag, a, text, parent = svg) => { const e = document.createElementNS(ns, tag); for (const k in a) if (a[k] !== "" && a[k] != null) e.setAttribute(k, a[k]); if (text != null) e.textContent = text; parent.append(e); return e; };
     const defs = add("defs", {});
     for (let v = t0; v <= hi + st / 2; v += st) {
@@ -61,7 +64,7 @@ window.LIB = (function () {
       add("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end", class: "tick" }, yFmt(v));
     }
     if (lo < 0 && hi > 0) add("line", { x1: L, x2: W - R, y1: y(0), y2: y(0), class: "zero" });
-    const xi = dense ? [...new Set(Array.from({ length: ticksX }, (_, k) => Math.round(k * (n - 1) / (ticksX - 1))))] : labels.map((_, i) => i);
+    const xi = dense ? [...new Set(Array.from({ length: ticksX }, (_, k) => Math.round(k * (n - 1) / (ticksX - 1))))] : labels.map((_, i) => i).filter(showL);
     xi.forEach(i => add("text", { x: x(i), y: H - B + 18, "text-anchor": rot ? "end" : (dense && i === 0 ? "start" : dense && i === n - 1 ? "end" : "middle"), class: "tick",
       transform: rot ? `rotate(-35 ${x(i)} ${H - B + 18})` : "" }, xFmt(labels[i])));
     const base = y(Math.max(lo, Math.min(0, hi)));
@@ -79,7 +82,7 @@ window.LIB = (function () {
       const pe = add("path", { d, fill: "none", stroke: s.color, "stroke-width": s.width || (dense ? 1.6 : 2.2), "stroke-dasharray": s.dash || "", pathLength: s.dash ? "" : 1,
         "stroke-linejoin": "round", "stroke-linecap": "round", class: s.dash ? "ln dashed" : "ln" }, null, g);
       if (!s.dash) pe.addEventListener("animationend", () => { pe.style.strokeDasharray = "none"; pe.style.strokeDashoffset = "0"; });
-      if (!dense) s.values.forEach((v, i) => ok(v) && add("circle", { cx: x(i), cy: y(v), r: 3.4, fill: s.color, class: "dot", style: `--d:${i * 40}ms` }, null, g));
+      if (!dense) s.values.forEach((v, i) => ok(v) && add("circle", { cx: x(i), cy: y(v), r: nar ? 2.6 : 3.4, fill: s.color, class: "dot", style: `--d:${i * 40}ms` }, null, g));
       return g;
     });
     const guide = add("line", { x1: 0, x2: 0, y1: T, y2: H - B, class: "guide" });
@@ -92,7 +95,7 @@ window.LIB = (function () {
       groups[si].classList.toggle("off", hidden.has(si)); e.currentTarget.classList.toggle("off", hidden.has(si));
     } }, h("i", { style: `background:${s.color}` + (s.dash ? ";opacity:.6" : "") }), s.name))) : null;
     const tf = tipFmt || yFmt;
-    hit.addEventListener("mousemove", ev => {
+    const move = ev => {
       const r = svg.getBoundingClientRect(), mx = (ev.clientX - r.left) * W / r.width;
       const i = Math.max(0, Math.min(n - 1, Math.round((mx - L) / (W - L - R) * (n - 1))));
       guide.setAttribute("x1", x(i)); guide.setAttribute("x2", x(i)); guide.classList.add("on");
@@ -102,8 +105,11 @@ window.LIB = (function () {
       tip.classList.add("on");
       const px = x(i) / W * r.width, tw = tip.offsetWidth;
       tip.style.transform = `translate(${Math.max(0, Math.min(r.width - tw, px + (px > r.width * .6 ? -tw - 14 : 14)))}px, 6px)`;
-    });
-    hit.addEventListener("mouseleave", () => { guide.classList.remove("on"); tip.classList.remove("on"); marks.forEach(m => m.classList.remove("on")); });
+    };
+    const leave = () => { guide.classList.remove("on"); tip.classList.remove("on"); marks.forEach(m => m.classList.remove("on")); };
+    hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move);
+    hit.addEventListener("pointerleave", ev => { if (ev.pointerType === "mouse") leave(); });
+    hit.addEventListener("pointerup", ev => { if (ev.pointerType !== "mouse") setTimeout(leave, 2500); });
     return h("div", { class: "chart-box" }, wrap, legend);
   }
   function heatmap(monthly, yearTotals, fmt = v => spct(v, 1)) {
@@ -198,7 +204,17 @@ window.LIB = (function () {
     $$(".reveal").forEach((el, i) => { el.style.setProperty("--i", i % 6); io.observe(el); });
     $$(".glass").forEach(g => g.addEventListener("pointermove", e => { const r = g.getBoundingClientRect(); g.style.setProperty("--mx", (e.clientX - r.left) + "px"); g.style.setProperty("--my", (e.clientY - r.top) + "px"); }));
     $$(".tabs").forEach(placePill);
+    tables();
   }
+  function tables() { $$(".tbl-wrap").forEach(w => w.classList.toggle("scrollx", w.scrollWidth > w.clientWidth + 4)); }
+  function placeTip(el) {
+    const r = el.getBoundingClientRect(), vw = document.documentElement.clientWidth, w = Math.min(260, vw - 32);
+    const cell = !!el.closest("td, th"), left = cell ? r.left : r.left + r.width / 2 - w / 2;
+    const dx = left < 12 ? 12 - left : left + w > vw - 12 ? vw - 12 - (left + w) : 0;
+    el.style.setProperty("--tx", Math.round(dx) + "px");
+  }
+  document.addEventListener("pointerover", e => { const i = e.target.closest && e.target.closest(".info"); if (i) placeTip(i); });
+  document.addEventListener("focusin", e => { const i = e.target.closest && e.target.closest(".info"); if (i) placeTip(i); });
   function info(txt) { return txt ? h("span", { class: "info", tabindex: "0", "data-tip": txt }, "i") : null; }
   function mulberry(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function mcSim(rets, paths, days, block, seed) {
@@ -208,6 +224,9 @@ window.LIB = (function () {
       while (d < days) { const st0 = Math.floor(rnd() * (N - block)); for (let k = 0; k < block && d < days; k++, d++) { v *= 1 + rets[st0 + k]; if (v > pk) pk = v; const x = v / pk - 1; if (x < dd) dd = x; eq[o + d + 1] = v - 1; } }
       mdd[p] = dd; term[p] = v - 1;
     }
+    return mcStats(eq, mdd, term, paths, days);
+  }
+  function mcStats(eq, mdd, term, paths, days) {
     const q = (arr, pr) => arr[Math.min(arr.length - 1, Math.max(0, Math.floor(pr * (arr.length - 1))))];
     const pcts = [0.05, 0.25, 0.5, 0.75, 0.95], band = pcts.map(() => new Float32Array(days + 1)), col = new Float32Array(paths);
     for (let d = 0; d <= days; d++) { for (let p = 0; p < paths; p++) col[p] = eq[p * (days + 1) + d]; const sc = Float32Array.from(col).sort(); pcts.forEach((pr, k) => band[k][d] = q(sc, pr)); }
@@ -215,12 +234,19 @@ window.LIB = (function () {
     let lose = 0, d10 = 0, d15 = 0, d20 = 0; for (let p = 0; p < paths; p++) { if (term[p] < 0) lose++; if (mdd[p] < -.10) d10++; if (mdd[p] < -.15) d15++; if (mdd[p] < -.20) d20++; }
     return { eq, term, mdd, band, paths, days, p5: q(ts, .05), p50: q(ts, .5), p95: q(ts, .95), lose: lose / paths, mdd50: q(ms, .5), mdd5: q(ms, .05), mdd1: q(ms, .01), d10: d10 / paths, d15: d15 / paths, d20: d20 / paths };
   }
+  const b64i16 = b => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Int16Array(u.buffer); };
+  function mcDecode(o, H) {
+    const K = { 63: 12, 126: 24, 252: 48 }[H], P = o.pts.length, N = o.n, raw = o._raw || (o._raw = b64i16(o.paths)), md = b64i16(o.mdd[H]);
+    const eq = new Float32Array(N * (K + 1)), term = new Float32Array(N), mdd = new Float32Array(N);
+    for (let p = 0; p < N; p++) { for (let k = 0; k <= K; k++) eq[p * (K + 1) + k] = raw[p * P + k] / o.scale; term[p] = eq[p * (K + 1) + K]; mdd[p] = md[p] / o.scale; }
+    return Object.assign(mcStats(eq, mdd, term, N, K), { unit: "week", dayOf: k => o.pts[k] });
+  }
   function mcCanvas(R, height = 380) {
     const box = h("div", { class: "mc-box" }), cv = h("canvas", { class: "mc" }), tip = h("div", { class: "tip" });
     box.append(cv, tip);
     const draw = () => {
       const css = getComputedStyle(document.documentElement), C = k => css.getPropertyValue(k).trim();
-      const W = box.clientWidth || 800, H = height, dpr = window.devicePixelRatio || 1;
+      const W = box.clientWidth || 800, H = isNarrow() ? Math.min(height, 280) : height, dpr = window.devicePixelRatio || 1;
       cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px";
       const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
       const L = 56, Rr = 14, T = 12, B = 28, D = R.days, P = R.paths;
@@ -231,8 +257,8 @@ window.LIB = (function () {
       const x = d => L + d * (W - L - Rr) / D, y = v => T + (hi - v) * (H - T - B) / (hi - lo);
       g.font = "11px " + (C("--font") || "sans-serif"); g.fillStyle = C("--mut"); g.strokeStyle = C("--line"); g.lineWidth = 1;
       for (let v = lo; v <= hi + stp / 2; v += stp) { g.beginPath(); g.moveTo(L, y(v)); g.lineTo(W - Rr, y(v)); g.stroke(); g.textAlign = "right"; g.fillText(Math.round(v * 100) + "%", L - 8, y(v) + 4); }
-      g.textAlign = "center"; [0, Math.round(D / 4), Math.round(D / 2), Math.round(3 * D / 4), D].forEach(d => g.fillText((R.unit || "day") + " " + d, Math.min(W - 30, Math.max(L + 14, x(d))), H - 8));
-      const stepD = Math.max(1, Math.floor(D / 90)), a = P > 2000 ? .022 : P > 500 ? .07 : .16;
+      g.textAlign = "center"; [0, Math.round(D / 4), Math.round(D / 2), Math.round(3 * D / 4), D].forEach(d => g.fillText(R.dayOf ? "day " + R.dayOf(d) : (R.unit || "day") + " " + d, Math.min(W - 30, Math.max(L + 14, x(d))), H - 8));
+      const stepD = Math.max(1, Math.floor(D / 90)), a = P > 5000 ? .045 : P > 2000 ? .06 : P > 500 ? .09 : .16;
       g.lineWidth = 1;
       for (let p = 0; p < P; p++) {
         const o = p * (D + 1), end = R.eq[o + D];
@@ -251,7 +277,7 @@ window.LIB = (function () {
     cv.addEventListener("mousemove", ev => {
       const G = box._geo; if (!G) return;
       const r = cv.getBoundingClientRect(), mx = ev.clientX - r.left, d = Math.max(0, Math.min(G.D, Math.round((mx - G.L) / (G.W - G.L - G.Rr) * G.D)));
-      tip.innerHTML = `<b>Day ${d}</b>` + [["95th pct", 4], ["75th pct", 3], ["median", 2], ["25th pct", 1], ["5th pct", 0]].map(([n, k]) => `<div>${n}<span>${spct(R.band[k][d], 1)}</span></div>`).join("");
+      tip.innerHTML = `<b>${R.dayOf ? "Trading day " + R.dayOf(d) : (R.unit === "week" ? "Week " : "Day ") + d}</b>` + [["95th pct", 4], ["75th pct", 3], ["median", 2], ["25th pct", 1], ["5th pct", 0]].map(([n, k]) => `<div>${n}<span>${spct(R.band[k][d], 1)}</span></div>`).join("");
       tip.classList.add("on"); const tw = tip.offsetWidth; tip.style.transform = `translate(${Math.max(0, Math.min(r.width - tw, mx + (mx > r.width * .6 ? -tw - 14 : 14)))}px, 8px)`;
       box.style.setProperty("--gx", G.x(d) + "px"); box.classList.add("hover");
     });
@@ -260,5 +286,5 @@ window.LIB = (function () {
     let tmr; window.addEventListener("resize", () => { clearTimeout(tmr); tmr = setTimeout(() => box.isConnected && draw(), 150); });
     return box;
   }
-  return { frac, funnelView, info, mcSim, mcCanvas, h, $, $$, ok, num, pct, spct, usd, susd, x2, tone, count, lineChart, heatmap, section, card, kpi, table, badge, tabs, placePill, effects, FMT };
+  return { isNarrow, tables, frac, funnelView, info, mcSim, mcStats, mcDecode, mcCanvas, h, $, $$, ok, num, pct, spct, usd, susd, x2, tone, count, lineChart, heatmap, section, card, kpi, table, badge, tabs, placePill, effects, FMT };
 })();

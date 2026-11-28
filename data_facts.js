@@ -13,9 +13,10 @@ window.FACTS = {
     ["Style", "Systematic, fully automated, intraday — long and short"],
     ["Overnight risk", "None: every position is closed before the cash close"],
     ["Frequency", "~440 trades a year"],
-    ["History", "January 2014 – June 2026, 1-minute data"],
+    ["History", "June 2010 – November 2026, 1-minute data"],
+    ["Extra history", "Nasdaq-100 ETF (QQQ) 2000 – 2010, as a separate test"],
     ["Costs", "Commission and slippage included in every figure"],
-    ["Validation", "In-sample 2014–2019 · out-of-sample 2020–2026 · pre-registered holdout 2026"]],
+    ["Validation", "Rules built on 2014–2019 · confirmed on 2020–2026 · tested on data never seen: 2000–2013 and the months after June 2026"]],
   tests: [
     { g: "Out-of-sample evidence", items: [
       ["Out-of-sample period", "Rules frozen on 2014–2019 and never re-tuned. Sharpe {IS_SHARPE} in-sample → {OOS_SHARPE} out-of-sample (2020–2026).", "pass"],
@@ -37,7 +38,7 @@ window.FACTS = {
       ["Proposed modifications", "14 modifications tested under the same pre-registered rule: 2 adopted, 12 rejected (no improvement out-of-sample).", "info"]] }],
   process: [
     ["Pre-registration", "Every test's decision rule is written before it is run. A change is adopted only if it is better in-sample and confirmed out-of-sample."],
-    ["Three data sets", "Build (2014–2019), confirm (2020 – Jan 2026), holdout (Feb – Jun 2026, opened once)."],
+    ["Data sets", "Build (2014–2019), confirm (2020 – Jan 2026), holdout (Feb – Jun 2026, opened once), then data never used before: futures 2010–2013, QQQ 2000–2010 and the months after June 2026."],
     ["Multiple-testing control", "Holm-adjusted p-values; random-direction placebo tests."],
     ["Realistic costs", "Commission + slippage per trade in every number; stress-tested at 2× and 3×."]],
   disclosures: [
@@ -62,11 +63,12 @@ window.FACTS = {
   }
 };
 window.ABOUT = {
-  intro: "NISS is a computer program that trades Nasdaq-100 futures - a contract that rises and falls with the 100 largest companies on the Nasdaq exchange (Apple, Microsoft, Nvidia ...). Every trading day it watches the market during US hours, buys or sells only when conditions that were tested on twelve years of data appear, and closes every position before the end of the day. No position is ever held overnight, and no person decides a trade.",
-  numbers: [["~10 months", "of research before going live"], ["~300", "studies and tests run"], ["4.3 million", "one-minute price bars analysed"], ["12.5 years", "of history, 2014 - 2026"], ["14", "proposed changes tested, 2 adopted"], ["Live", "fully automated on Quantower since Nov 2026"]],
+  intro: "NISS is a computer program that trades Nasdaq-100 futures - a contract that rises and falls with the 100 largest companies on the Nasdaq exchange (Apple, Microsoft, Nvidia ...). Every trading day it watches the market during US hours, buys or sells only when conditions that were tested on more than twenty-five years of data appear, and closes every position before the end of the day. No position is ever held overnight, and no person decides a trade.",
+  numbers: [["~10 months", "of research before going live"], ["~300", "studies and tests run"], ["7.1 million", "one-minute price bars analysed"], ["27 years", "of market history, 2000 - 2026"], ["14", "proposed changes tested, 2 adopted"], ["Live", "fully automated on Quantower since Nov 2026"]],
   journey: [
     ["Research", "About ten months of reading and testing: academic papers (SSRN and peer-reviewed journals on market microstructure, intraday returns and futures markets), books, and many claims made online by traders. Every idea was written down as an exact rule before it was tested."],
     ["Testing on real data", "Each rule was run on 4.3 million one-minute bars of Nasdaq-100 futures from 2014 to 2026, with commission and slippage charged on every trade; order-flow ideas were also tested on tick-by-tick exchange data. Most ideas failed: popular chart patterns, opening-range breakouts, level and volume-profile setups, order-flow signals and news rules did not survive honest testing and were dropped."],
+    ["Data it had never seen", "When the rules were final they were run, unchanged, on data never used before: Nasdaq-100 futures from 2010 to 2013, ten years of the Nasdaq-100 ETF (QQQ) from 2000 to 2010 - the dot-com crash and 2008 - and the months after the report's data. The decision rule for each test was written first. Two tests passed; on 2010 - 2013 the result was positive but too small to be statistically significant, and it is shown as it came out."],
     ["Separating skill from luck", "What survived was compared with random traders that enter at the same times with a coin-flip direction, with the same costs. The strategy beats 99 - 100% of them in every period. Results were checked for statistical significance with corrections for the number of ideas tried."],
     ["Careful optimisation", "Very few settings, all chosen on 2014 - 2019 only. 2020 - 2026 was never used to choose anything - it is the out-of-sample test. A final period (February - June 2026) was locked away and opened once, after the decision rule was written."],
     ["Robustness", "Costs doubled and tripled, every entry one minute late, settings moved over a wide range, single years and best days removed: the result stays positive. 14 proposed improvements were tested under the same pre-registered rule; only 2 were adopted."],
@@ -77,14 +79,14 @@ window.ABOUT = {
     ["Drawdown", "The biggest drop from a high point before a new high is made - how much you would have been down at the worst moment."],
     ["Sharpe ratio", "Return divided by how bumpy the ride was. Above 1 is good, above 2 is rare for a real strategy."],
     ["Benchmark", "What simply buying and holding the Nasdaq-100 would have done over the same days - the comparison every strategy must beat."],
-    ["In-sample / out-of-sample", "The years used to design the rules (2014 - 2019) and the later years the rules never saw (2020 - 2026). Only the second shows if the rules really work."],
-    ["Monte Carlo", "Thousands of possible futures built by reshuffling real past weeks - a range of what could happen next, good and bad."],
+    ["In-sample / out-of-sample", "The years used to design the rules (2014 - 2019) and the years the rules never saw: 2020 - 2026, and older data from 2000 - 2013. Only these show if the rules really work."],
+    ["Monte Carlo", "Thousands of possible futures built by reshuffling real past results - a range of what could happen next, good and bad."],
     ["Prop firm", "A company that lends trading capital to traders who pass a test (the evaluation) and shares the profits. The rules are strict: a fixed loss limit ends the account."]],
   experts: [
-    ["Data", "CME Nasdaq-100 futures, 1-minute OHLCV, Jan 2014 - Jun 2026; continuous series, ratio back-adjusted at the roll; bars stamped at their start, New York time; regular session only."],
+    ["Data", "CME Nasdaq-100 futures, 1-minute OHLCV, Jun 2010 - Nov 2026 (2010 - 2013 used only as an unseen test; Jul - Nov 2026 after the report, 11 days with gaps filled from the micro contract after checking both agree); continuous series, ratio back-adjusted at the roll; New York time; regular session only. QQQ 1-minute 2000 - 2010 as a separate unseen test."],
     ["Execution model", "Signals on the bar close, fills at the next bar's open; commission + 1 tick slippage per side on every trade (today-equivalent cost); no look-ahead in any input."],
     ["Statistics", "Daily returns on a fixed notional; Sharpe, Sortino, probabilistic Sharpe, block-bootstrap confidence intervals, Holm-adjusted p-values, random-direction placebo (1,000 runs)."],
-    ["Overfitting control", "Few parameters, chosen in-sample only; out-of-sample never used for selection; pre-registered decision rules; sensitivity plateau; walk-forward re-selection did not help; sealed holdout opened once."],
+    ["Overfitting control", "Few parameters, chosen in-sample only; out-of-sample never used for selection; pre-registered decision rules; sensitivity plateau; walk-forward re-selection did not help; sealed holdout opened once; unseen-data tests reported whatever the outcome."],
     ["Prop simulation", "Real daily equity paths through the firm's exact rules (trailing drawdown, daily loss limit, consistency rule, payout rules, fees), started on every trading day and run for 12 months."]]
 };
 window.WHY = {
@@ -92,14 +94,21 @@ window.WHY = {
   note: "Hypothetical backtest results - see Validation and Disclosures. Live since November 2026; the live record is still short. Not an offer or investment advice."
 };
 window.PLAIN = {
-  overview: "The big picture: does the strategy make money on average (positive expected value), is that edge real, and how does it compare with simply buying and holding the Nasdaq-100 - how much it would have made and how deep its worst losses were. Use the period buttons to see the years used to build it (2014 - 2019) and the years it had never seen (2020 - 2026).",
+  overview: "The big picture: does the strategy make money on average (positive expected value), is that edge real, and how does it compare with simply buying and holding the Nasdaq-100 - how much it would have made and how deep its worst losses were. Use the period buttons to see the years used to build it (2014 - 2019) and the years it had never seen (2010 - 2013 and 2020 - 2026).",
   story: "Who is behind it, how it was researched and tested, and how to read the numbers in this report.",
   statistics: "The full list of numbers professionals look at. Hover any i for a one-line explanation. The column next to it is the Nasdaq-100 over the same days.",
   returns: "Every month and every year, in green (gain) or red (loss). A good strategy is not one that never loses, but one whose losing months stay small.",
   drawdowns: "The worst stretches: how far the account fell from its high and how long it took to recover. This is the pain you need to be able to sit through.",
   rolling: "The same statistics measured over a moving window, to see if the strategy was steady or only worked in a few lucky periods.",
-  montecarlo: "Thousands of possible next years, built by reshuffling real past weeks. It shows the range of outcomes - including bad ones - not a promise.",
+  montecarlo: "Thousands of possible next months and years, built by reshuffling real past results. It shows the range of outcomes - including bad ones - not a promise.",
   prop: "What the strategy would have earned on a prop-firm account, where a company provides the capital and you keep 90% of the profit. Choose a plan and a period; every number updates.",
-  validation: "Every test the strategy was put through to make sure the results are not luck or a fluke of the data. All decision rules were written before the tests were run.",
+  validation: "Every test the strategy was put through to make sure the results are not luck or a fluke of the data - including runs on data it had never seen (2000 - 2013 and the months after the report). All decision rules were written before the tests were run, and every result is shown as it came out, including the one that did not pass.",
   disclosures: "The fine print: what these numbers are, and what they are not."
+};
+window.DATASETS = { nq: "Nasdaq-100 futures · 2010–2026", qqq: "QQQ ETF · 2000–2010" };
+window.PLAIN_QQQ = {
+  overview: "The same rules, run unchanged on the Nasdaq-100 ETF (QQQ) from 2000 to 2010 - years that include the dot-com crash and 2008 and were never used to build them. Compare it with simply holding QQQ over the same days.",
+  statistics: "The full list of numbers for the QQQ test, next to buying and holding QQQ over the same days. Hover or tap any i for a one-line explanation.",
+  montecarlo: "Thousands of possible next months and years, built by reshuffling the strategy's real QQQ results from 2000 - 2010. A range of outcomes, not a promise.",
+  validation: "Why the QQQ data set exists, the rule decided before the test, and how it came out."
 };

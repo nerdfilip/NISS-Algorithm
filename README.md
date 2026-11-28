@@ -2,60 +2,54 @@
 
 **Nasdaq Intraday Systematic Strategy** — a fully automated intraday trading strategy on Nasdaq-100 futures.
 
-### 👉 Live report: **[nerdfilip.github.io/NISS](https://nerdfilip.github.io/NISS/)**
+### 👉 Live report: **[nerdfilip.github.io/NISS-Algorithm](https://nerdfilip.github.io/NISS-Algorithm/)**
 
 ---
 
 ## What it is
 
 NISS is a computer program that trades Nasdaq-100 index futures (CME) during US market hours. It buys or sells only
-when conditions that were tested on 12.5 years of market data appear, and it closes every position before the end of
-the day. No position is held overnight, and no person decides a trade.
+when conditions that were tested on market data appear, and it closes every position before the end of the day. No
+position is held overnight, and no person decides a trade.
 
 - **Market:** Nasdaq-100 futures (CME) · long and short · flat every night
-- **Frequency:** ~440 trades a year
 - **Status:** running **live, fully automated on Quantower since November 2026** (small size, prop-firm account)
 
 ## Why it is interesting
 
-Backtest January 2014 – June 2026, 1-minute data, **after commission and slippage on every trade**:
+Backtest June 2010 – November 2026, 1-minute data, **after commission and slippage on every trade**:
 
 | | NISS | Nasdaq-100 (buy & hold) |
 |---|---|---|
-| Annual return (CAGR) | **+22.3%** | +16.9% |
-| Sharpe ratio | **1.52** | 0.83 |
+| Total return | **+1,792%** | +1,198% |
+| Annual return (CAGR) | **+19.6%** | +16.9% |
+| Sharpe ratio | **1.41** | 0.85 |
 | Max drawdown | **−13.1%** | −36.1% |
-| Volatility | **13.6%** | 21.2% |
-| Correlation to the index | **−0.05** | — |
+| Correlation to the index | **−0.04** | — |
 
-*Full history, returns on a fixed notional of $500,000 per Nasdaq-100 futures contract. Every period is on the site.*
+*Returns on capital equal to the full value of the contracts traded (no leverage). Every period is on the site.*
 
-- **Positive expected value after costs** — in the years used to build it (2014–2019), in the years it never saw
-  (2020–2026), and on a sealed 2026 holdout opened only once.
+- **Positive expected value after costs** — in the years used to build it (2014–2019) and in the years it never saw
+  (2020–2026).
+- **Tested on data it had never seen**, with the rule written first: the Nasdaq-100 ETF (QQQ) 2000–2010
+  (+787% vs −40% buy & hold) and the months after the report passed; futures 2010–2013 were positive but
+  not statistically significant — shown on the site as they came out.
+- **Not the same as buy & hold:** ahead over the whole history and with a fraction of the drawdown, but behind in
+  strong rising years (ahead in 7 of 17 calendar years); it gains most when the market falls.
 - **Not luck:** it beats 99–100% of 1,000 random traders that trade at the same times with a coin-flip direction.
-- **Robust:** still positive with costs doubled and tripled, with every entry one minute late, and across a wide range
-  of settings.
-- **A different kind of exposure than buy-and-hold:** no overnight risk, almost no correlation with the index and
-  historically much shallower drawdowns — it can work next to a long-term portfolio rather than instead of it.
 
-## How it was built
+## How the site works
 
-About **10 months** of research: academic papers (SSRN and peer-reviewed journals), books and trader claims, each
-written as an exact rule and tested — **~300 studies** on **4.3 million one-minute bars** plus tick-by-tick order-flow
-data. Most ideas failed and were dropped. What survived went through out-of-sample testing, a pre-registered holdout,
-random-trader placebos, multiple-testing corrections and cost stress tests. Two independent implementations produce
-the same trades; the live version runs on Quantower with the exchange holiday calendar and daily risk limits built in.
-
-## What the report shows
-
-Overview · the story · full statistics (quantstats-style) · monthly and yearly returns · drawdowns · rolling
-statistics · Monte Carlo (10,000 paths) · prop-firm simulations with the firm's exact rules · every validation test.
-A **Simple / Expert** switch explains each page in plain words or keeps it technical.
+A single static page — HTML, CSS and JavaScript, no server, no cookies, no tracking. The numbers are written into the
+page when the report is built; the page only draws them. Tabs: Overview · The story · Statistics · Returns ·
+Drawdowns · Rolling · Monte Carlo · Prop firm · Validation · Disclosures. The **Simple / Expert** switch at the top
+explains every page in plain words or keeps it technical; the period buttons switch between the years used to build
+the rules and the years it never saw. Works on phones (charts and tables adapt to the screen).
 
 ## What is in this repository
 
-Only the static web report: HTML, CSS, JavaScript and the final numbers. **There is no trading code, no data feed and
-no strategy rules here.**
+Only the static web report. **No trading code, no data, no strategy rules**: the page holds summary statistics and
+month-end curves only — no daily or trade-by-trade series.
 
 ---
 
