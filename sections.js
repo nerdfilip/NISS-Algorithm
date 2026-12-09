@@ -474,6 +474,36 @@ window.SECTIONS = function (L, st) {
         : h("div", { class: "sub-sec" }, h("h3", { class: "sub-h" }, "New to investing? The words used in this report"), glossary(A.beginners),
             h("p", { class: "cap" }, "Switch to Expert at the top right for the methodology notes.")))];
   }
+  const CH = window.CHANGES || null;
+  function changes() {
+    const X = CH, KB = { adopted: ["ok", "adopted"], rejected: ["no", "rejected"], tested: ["mid", "tested"], watch: ["mid", "watch list"] };
+    const cv = X.curve, lastY = X.years.length ? X.years[X.years.length - 1].y : "";
+    const top = lineChart({ labels: cv.x, xFmt: (d, f) => f ? d : String(d).slice(0, 4), yFmt: v => pct(v, 0), tipFmt: v => spct(v, 1), height: 300,
+      series: [{ name: "Frozen rules", color: C.s, values: cv.orig }, ...(cv.v2 ? [{ name: "v2 (from Dec 2026)", color: C.o, values: cv.v2, area: false, width: 1.4 }] : [])] });
+    const mini = c => card("ymini", h("div", { class: "card-h" }, h("h3", {}, String(c.y)), badge(c.ret > 0 ? "ok" : "no", spct(c.ret, 1))),
+      lineChart({ labels: ["start", ...c.x], yFmt: v => pct(v, 0), tipFmt: v => spct(v, 1), height: 420, ticksX: 4,
+        series: [{ name: String(c.y), color: c.ret > 0 ? C.up : C.dn, values: c.c }] }),
+      h("p", { class: "cap" }, `Sharpe ${x2(c.sharpe)} · max drawdown ${pct(c.mdd, 1)}` + (c.v2 ? ` · v2 ${spct(c.v2.ret, 1)}` : "")));
+    const row = (k, f) => X.compare.map(p => [p.period + " · " + p.tag, cell(p.orig[k], f), ...(X.has_v2 ? [cell(p.v2[k], f), cell(p.v2[k] - p.orig[k], f)] : [])]);
+    return [section("changes", ["Changelog", "What changed - and what did not"],
+      `The rules were frozen at the end of ${yr(X.frozen)} and are the headline track record. Changes adopted later are shown next to them, never instead of them, and are judged on new data only.`,
+      h("div", { class: "kpis" },
+        kpi("Rules frozen", yr(X.frozen), "never re-tuned since", ""),
+        kpi("Changes adopted", String(X.log.filter(e => e.kind === "adopted").length), "since the rules were frozen", ""),
+        kpi("Variants tested", String(X.sprint.tested), `research sprint, ${mY(X.sprint.date)}`, ""),
+        kpi("Positive years", `${X.green[0]} / ${X.green[1]}`, `frozen rules, ${X.years.length ? X.years[0].y : ""}–${lastY}`, "up")),
+      card("", h("h3", {}, "Growth of capital - frozen rules" + (X.has_v2 ? " and v2" : "")), top,
+        h("p", { class: "cap" }, "Compounded, month-end values." + (X.has_v2 ? ` v2 is drawn over the whole history for comparison only: it was adopted on ${X.v2_from}, after these years were seen.` : ""))),
+      X.has_v2 ? card("", h("h3", {}, "Frozen rules vs v2, by period"),
+        table(["Period", "Sharpe frozen", "Sharpe v2", "Difference"], row("sharpe", v => x2(v)), { cls: "flat" }),
+        table(["Period", "CAGR frozen", "CAGR v2", "Difference"], row("cagr", v => spct(v, 1)), { cls: "flat" }),
+        table(["Period", "Max drawdown frozen", "Max drawdown v2", "Difference"], row("mdd", v => pct(v, 1)), { cls: "flat" })) : null,
+      card("", h("h3", {}, "Every calendar year"), h("p", { class: "cap" }, "Frozen rules. Each year starts at 0%; month-end values. The v2 result of the same year is under each chart."),
+        h("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px" }, X.years.map(mini))),
+      card("", h("h3", {}, "Research log"), h("p", { class: "cap" }, "How every idea is tested: " + X.sprint.how + ". Rejected ideas are listed too."),
+        h("div", { class: "grid2" }, X.log.map(e => card("", h("div", { class: "card-h" }, h("h3", {}, e.title), badge(KB[e.kind][0], KB[e.kind][1])),
+          h("p", { class: "muted" }, mY(e.date)), h("p", {}, e.text))))))];
+  }
   function disclosures() {
     return [section("disclosures", ["Legal", "Important information"], null,
       h("div", { class: "grid2" }, F.disclosures.map(([t, d]) => card("", h("h3", {}, t), h("p", {}, d)))),
@@ -485,6 +515,7 @@ window.SECTIONS = function (L, st) {
       ["rolling", "Rolling", rolling], ["montecarlo", "Monte Carlo", montecarlo],
       ...(Q ? [["validation", "Validation", validationQQQ]] : [["prop", "Prop firm", prop], ["validation", "Validation", () => validation(X ? X.validationExtra() : null)]])];
     if (X && !Q) t.push(...X.tabs);
+    if (CH && !Q) t.push(["changes", "Changelog", changes]);
     t.push(["disclosures", "Disclosures", disclosures]);
     return t;
   }

@@ -3,7 +3,7 @@ window.META = {
   short: "NISS",
   title: "NISS · Algorithm",
   tagline: "Systematic intraday · Nasdaq-100 futures",
-  updated: "November 2026",
+  updated: "December 2026",
   year: 2026,
   disclaimer: "Hypothetical, simulated results on historical data, net of estimated trading costs and before any management or performance fees. Simulated performance has inherent limitations and is not a reliable indicator of future results. This document is not an offer to buy or sell any security or investment product."
 };
