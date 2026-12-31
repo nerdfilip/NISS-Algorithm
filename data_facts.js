@@ -93,7 +93,7 @@ window.ABOUT = {
 };
 window.WHY = {
   market: "Measured on the real futures market, with commission and slippage on every trade - not on the rules of any account type. A prop-firm account is only one way to run it; the same signals can run on a regular futures account. Running in real time on Quantower since November 2026: one evaluation passed, now on a funded account.",
-  note: "Hypothetical backtest results - see Validation and Disclosures. In real time since November 2026: see Track log. Not an offer or investment advice."
+  note: "Simulated backtest results - see Validation and Disclosures. In real time since November 2026: see Track log. Not an offer or investment advice."
 };
 window.DAY = {
   steps: [
@@ -123,4 +123,77 @@ window.PLAIN_QQQ = {
   statistics: "Every number for the QQQ test in white, next to buying and holding QQQ over the same days in grey. Point at any line, or tap it, to see what it means.",
   montecarlo: "Thousands of possible next months and years, built by reshuffling the strategy's real QQQ results from 2000 - 2010. A range of outcomes, not a promise.",
   validation: "Why the QQQ data set exists, the rule decided before the test, and how it came out."
+};
+window.MOBILE = {
+  disclaimer: "Hypothetical, simulated results on historical data, after estimated trading costs and before fees. Not a reliable indicator of future results. Not an offer to buy or sell any security or investment product.",
+  about: ["Many trading ideas sound good. Which ones survive an honest test, with real costs, on years they have never seen?",
+    "Most did not. What survived became one program that takes every trade by itself, without fear or greed."],
+  plain: {
+    overview: "A program that trades the Nasdaq-100 by itself and is out the same day. Sixteen years, next to holding the index.",
+    story: "Why it was made, why it has held, and what it does not do.",
+    statistics: "Strategy in white, Nasdaq-100 in grey. Tap a line to see what it means.",
+    returns: "Green = gain, red = loss. What matters: losing months stay small.",
+    drawdowns: "How far the account fell from its high, and how long it took to recover.",
+    rolling: "Steady, or lucky for a while? The same statistics over a moving window.",
+    montecarlo: "Thousands of possible futures from reshuffled past results. A range, not a promise.",
+    prop: "Pass a paid test, the evaluation. Get a funded account and keep 90% of every payout.",
+    validation: "Is it luck? The rules were written before each test, and every result is shown, passed or not.",
+    track: "What it has really done outside the backtest, good or bad.",
+    conclusions: "For and against, with the numbers.",
+    disclosures: "What these numbers are, and what they are not." },
+  plainQQQ: {
+    overview: "The same rules, unchanged, on the Nasdaq-100 ETF (QQQ), 2000 - 2010: years never used to build them.",
+    statistics: "Strategy in white, holding QQQ in grey. Tap a line to see what it means.",
+    montecarlo: "Thousands of possible futures from reshuffled QQQ results, 2000 - 2010. A range, not a promise.",
+    validation: "Why this data set exists, and how the test came out." },
+  noteQQQ: "QQQ, 2000 – 2010: the same rules on years never used to build them. Never added to the futures results.",
+  noteProp: "The prop-firm simulation always uses the futures (2010 – 2026), not QQQ.",
+  why: {
+    market: "The real futures market, with commission and slippage on every trade. A prop-firm account is only one way to run it. On Quantower in real time since November 2026: one evaluation passed, now on a funded account.",
+    note: "Simulated backtest results. Not an offer or investment advice.",
+    intro: "NISS trades Nasdaq-100 futures, a contract that follows the 100 largest companies on the Nasdaq exchange. It watches the market during US hours, trades only when a tested condition appears, and closes everything the same day. No person decides a trade." },
+  day: {
+    Watch: "Follows the market from the US open.", Enter: "Buys or sells short on a tested condition.", Exit: "Closes the same day, by rule.", Flat: "Holds nothing overnight.", note: "A drawing, not a real trade." },
+  facts: {
+    "Style": "Automated, intraday, long and short", "Overnight risk": "None: closed before the cash close", "Extra history": "QQQ 2000 – 2010, a separate test", "Costs": "Included in every figure",
+    "Validation": "Built on 2014–2019, confirmed on 2020–2026, tested on unseen data: 2000–2013 and after June 2026" },
+  factsQQQ: {
+    "Role": "A test on unseen data, not part of the futures results", "Rules": "The futures rules, unchanged", "Costs": "Futures cost model; decision taken at 3× costs", "Benchmark": "Buy & hold QQQ, close to close, no dividends" },
+  account: { "Method": "the backtest's daily results, started on every trading day and run for 12 months with the firm's exact rules" },
+  tests: {
+    "Out-of-sample period": "Rules frozen on 2014–2019. Sharpe {IS_SHARPE} there → {OOS_SHARPE} on 2020–2026.",
+    "Pre-registered holdout": "{HOLD_RANGE}, locked away and opened once: {HOLD_RET}, Sharpe {HOLD_SHARPE}, better than {HOLD_PCTL} of earlier windows.",
+    "Statistical significance": "Average day above zero: {IS_P} in-sample, {OOS_P} out-of-sample, Holm-corrected.",
+    "Random-direction test": "Beats 99–100% of 1,000 coin-flip portfolios with the same timing, size and costs, in every period.",
+    "Market exposure": "Daily correlation {CORR}, beta {BETA}. Short trades earn 42–45% of the profit.",
+    "Bootstrap confidence interval": "Out-of-sample Sharpe, 95% interval: {CI_LO} – {CI_HI}, all above zero.",
+    "Execution delay": "Every entry one minute late: Sharpe 1.24 in-sample, 1.39 out-of-sample (points basis).",
+    "Transaction-cost stress": "Costs doubled and tripled: Sharpe {C2} and {C3}, full history.",
+    "Parameter sensitivity": "A broad plateau: no other setting beats the default out-of-sample (p = 0.96).",
+    "Walk-forward re-selection": "Re-choosing the settings every year did worse than the default.",
+    "Exchange holidays": "No trades on holidays or early-close days (verified 2014–2026).",
+    "Independent implementations": "Two separate code bases, the same trades on the same days.",
+    "Proposed modifications": "14 tested under one pre-registered rule: 2 adopted, 12 rejected." },
+  process: {
+    "Pre-registration": "The decision rule is written before the test. A change must be better in-sample and confirmed out-of-sample.",
+    "Data sets": "Build 2014–2019, confirm 2020 – Jan 2026, holdout Feb – Jun 2026 (opened once), then unseen data: futures 2010–2013, QQQ 2000–2010 and after June 2026.",
+    "Realistic costs": "Commission and slippage in every number; stressed at 2× and 3×." },
+  journey: {
+    "Research": "A year of papers, books and traders' claims. About 400 strategies and concepts, each written as an exact rule before testing.",
+    "Testing on real data": "4.3 million one-minute bars, 2014 - 2026, with costs on every trade. Most ideas did not survive.",
+    "Data it had never seen": "The final rules, unchanged, on futures 2010 - 2013, QQQ 2000 - 2010 and the months after the report. Two tests passed; 2010 - 2013 was positive but too small to be significant.",
+    "Separating skill from luck": "Against random traders with the same times and costs, it beats 99 - 100% in every period.",
+    "Careful optimisation": "Very few settings, all chosen on 2014 - 2019. A final period (February - June 2026) was locked away and opened once.",
+    "Robustness": "Costs tripled, entries one minute late, settings moved, best days removed: still positive. 2 of 14 proposed improvements adopted.",
+    "Building it": "Two independent code bases, the same trades. Runs on Quantower with a holiday calendar, daily risk limits and automatic closing.",
+    "Live": "In the real market since November 2026, at small size. First prop-firm evaluation passed in December 2026; see the Track log." },
+  words: {
+    "Return": "How much the account grew. +20% a year: $10,000 became $12,000.",
+    "Drawdown": "The biggest drop from a high before a new high is made.",
+    "Sharpe ratio": "Return divided by how bumpy the ride was. Above 1 is good, above 2 is rare.",
+    "Benchmark": "Buying and holding the Nasdaq-100 over the same days.",
+    "In-sample / out-of-sample": "The years used to design the rules (2014 - 2019), and the years they never saw (2020 - 2026, 2000 - 2013).",
+    "Monte Carlo": "Thousands of possible futures built by reshuffling real past results.",
+    "Prop firm": "A company that funds traders who pass a test and shares the profits. A fixed loss limit ends the account." },
+  log: { "v2: one small rule added": "Added after the rules were frozen. On 2014-2026, under prop-firm rules: +26% payouts per evaluation, better in 11 of 13 years (corrected p = 0.001), Sharpe not lower in any period. Those years are not out-of-sample for this change, so it is judged on new data from 9 December 2026 on." }
 };

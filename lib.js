@@ -352,7 +352,7 @@ window.LIB = (function () {
     function setup() {
       const css = getComputedStyle(document.documentElement), C = k => rgb(css.getPropertyValue(k).trim()), nar = isNarrow(), dpr = Math.min(2, window.devicePixelRatio || 1);
       COL = { s: C("--race"), b: C("--mut"), up: C("--up"), dn: C("--dn"), ink: C("--ink") }; W = pin.clientWidth; H = pin.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
-      const x0 = nar ? 26 : W * .5, x1 = W - (nar ? 26 : Math.max(60, (W - 1240) / 2)), y0 = nar ? Math.max(H * .45, 268) : H * .16, y1 = nar ? H - 100 : H * .84, w = x1 - x0, hh = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      const x0 = nar ? 26 : W * .5, x1 = W - (nar ? 26 : Math.max(60, (W - 1240) / 2)), y0 = nar ? Math.max(H * .34, 215) : H * .16, y1 = nar ? H - 100 : H * .84, w = x1 - x0, hh = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
       const bar = (i, of, x, yA, yB, bw) => { const c = 14, r = Math.ceil(of / c); return [x - bw / 2 + (i % c + .5) / c * bw, yA + (Math.floor(i / c) + .5) / r * (yB - yA)]; };
       const SH = {
         cloud: () => ({ at: i => [cx + gauss(i) * w * .2, cy + gauss(i + 5000) * hh * .2, rnd(i, 3) < .5 ? "up" : "dn", 1, 9], lab: [] }),

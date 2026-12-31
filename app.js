@@ -43,13 +43,13 @@
     const cur = T.find(t => t[0] === tab);
     const light = document.documentElement.classList.contains("light");
     document.title = M.title + (UI.titleSuffix || "");
-    const D = window.DATASETS || {};
+    const D = window.DATASETS || {}, MB = L.isNarrow() && window.MOBILE || {};              
     const inst = () => HAS_Q ? h("div", { class: "dsbar" }, h("small", {}, "Data set"),
       L.tabs([D.nq || "Futures 2010–2026", D.qqq || "QQQ 2000–2010"], st.inst === "qqq" ? 1 : 0, k => {
         const i = k ? "qqq" : "nq"; if (i === st.inst) return; useInst(i); try { localStorage.setItem("rep-inst", i); } catch (e) { } render(); }, "ds")) : null;
-    const warn = st.inst === "qqq" && tab === "prop" ? h("div", { class: "dsnote glass" }, h("b", {}, "Futures data set"), h("p", {},
+    const warn = st.inst === "qqq" && tab === "prop" ? h("div", { class: "dsnote glass" }, h("b", {}, "Futures data set"), h("p", {}, MB.noteProp ||
       "The prop-firm simulation always uses the Nasdaq-100 futures (2010 – 2026): a prop account trades futures, so the QQQ data set is not used here.")) :
-      st.inst === "qqq" ? h("div", { class: "dsnote glass" }, h("b", {}, "Separate data set"), h("p", {}, D.qqqNote ||
+      st.inst === "qqq" ? h("div", { class: "dsnote glass" }, h("b", {}, "Separate data set"), h("p", {}, MB.noteQQQ || D.qqqNote ||
       "You are looking at the Nasdaq-100 ETF (QQQ), 2000 – 2010: the same rules, unchanged, on years that were never used to build them. It is a different instrument and different years, so these numbers are kept apart from the futures results and never added to them. The futures (2010 – 2026) are what the algorithm trades.")) : null;
     let grp = "";
     const nav = h("nav", { class: "maintabs", role: "tablist", "aria-label": "Pages" }, h("span", { class: "mpill" }), T.map(([id, label]) => {
@@ -69,7 +69,7 @@
     const next = T[T.indexOf(cur) + 1];
     app.append(h("div", { class: "progress" }), rail, h("div", { class: "wrap" }, h("main", { class: "page" }, warn, withPlain(cur[0], cur[2]()),
         next ? h("button", { class: "next", type: "button", onclick: () => goTo(next[0]) }, h("small", {}, "Next"), h("b", {}, next[1]), L.icon("next")) : null,
-        h("footer", {}, h("p", {}, M.disclaimer), h("p", { class: "muted" }, UI.footer || window.STATS.site_footer || `© ${M.year} · ${M.title} · Confidential — for the intended recipient only.`)))));
+        h("footer", {}, h("p", {}, MB.disclaimer || M.disclaimer), h("p", { class: "muted" }, UI.footer || window.STATS.site_footer || `© ${M.year} · ${M.title} · Confidential — for the intended recipient only.`)))));
     const now = L.$$(".cnt"); if (now.length === before.length) now.forEach((e, i) => { e.dataset.from = before[i]; });
     effects(); placeMain(); window.scrollTo(0, y);
   }
@@ -80,7 +80,7 @@
     if (document.startViewTransition && !L.still()) document.startViewTransition(() => render()); else render();
   }
   function withPlain(id, secs) {
-    const PL = st.inst === "qqq" && window.PLAIN_QQQ ? Object.assign({}, window.PLAIN, window.PLAIN_QQQ) : window.PLAIN;
+    const Z = st.inst === "qqq", MB = L.isNarrow() && window.MOBILE || {}, PL = Object.assign({}, window.PLAIN, MB.plain, Z && window.PLAIN_QQQ, Z && MB.plainQQQ);
     const txt = st.level === "simple" && PL ? PL[id] : null, first = Array.isArray(secs) ? secs[0] : secs;
     if (txt && first && first.querySelector) {
       const box = h("div", { class: "plain glass" }, h("p", {}, txt)), hd = first.querySelector(".sec-h");
